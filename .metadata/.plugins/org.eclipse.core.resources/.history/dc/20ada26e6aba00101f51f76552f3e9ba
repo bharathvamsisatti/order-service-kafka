@@ -1,0 +1,15 @@
+package com.kafka.shipping;
+
+
+
+
+public class AppConstants {
+
+    // Order Service → Shipping Service
+    public static final String ORDER_TOPIC = "order_topic";
+
+    // Shipping Service → Delivery Service
+    public static final String SHIPPED_ORDER_TOPIC = "shipped_order_topic";
+}
+
+

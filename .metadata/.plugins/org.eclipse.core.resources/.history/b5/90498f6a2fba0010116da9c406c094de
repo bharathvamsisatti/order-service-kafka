@@ -1,0 +1,41 @@
+package NotificationListener;
+
+
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sathya.email.model.EmailRequest;
+import com.sathya.email.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+
+@Service
+public class notificationListener {
+
+    @Autowired
+    private EmailService emailService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    // ✅ Listen to the correct topic (change to your actual Kafka topic name)
+    @KafkaListener(topics = "shipped_order_topic", groupId = "notification-group")
+    public void consumeMessage(String message) {
+        try {
+            System.out.println("📩 Received message from Kafka: " + message);
+
+            // Deserialize JSON to EmailRequest (if producer sends EmailRequest JSON)
+            EmailRequest emailRequest = objectMapper.readValue(message, EmailRequest.class);
+
+            // Send the actual email
+            emailService.sendEmailToReceiver(emailRequest);
+
+            System.out.println("✅ Email sent to: " + emailRequest.getReceiverMail());
+
+        } catch (Exception e) {
+            System.err.println("❌ Error while processing Kafka message: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}
+
+

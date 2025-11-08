@@ -1,0 +1,48 @@
+package com.kafka.shipping;
+
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping(path = "/shipping")
+public class ShippingController {
+
+    @Autowired
+    private ShipmentProducer shipmentProducer;
+
+    @Autowired
+    private ShippingRepository shippingRepository;
+
+    @DeleteMapping(path = "/shipped/{orderId}")
+    public String shipAndNotify(@PathVariable Long orderId) {
+        Shipping order = shippingRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("❌ Order not found with ID: " + orderId));
+
+        // ✅ Send full order details to Kafka
+        shipmentProducer.sendShipmentNotification(order);
+
+        // ✅ Delete from DB
+        shippingRepository.deleteById(orderId);
+
+        return "✅ Order shipped and sent to Kafka topic 'shipped_order_topic'. Deleted from Shipping DB.";
+    }
+
+    @GetMapping
+    public List<Shipping> getOrdersToShip() {
+        return shippingRepository.findAll();
+    }
+
+    public void saveShipping(Shipping shippingOrder) {
+        shippingRepository.save(shippingOrder);
+        System.out.println("✅ Saved in Shipping DB");
+    }
+}
+

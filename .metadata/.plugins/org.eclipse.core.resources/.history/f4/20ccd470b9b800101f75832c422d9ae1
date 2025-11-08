@@ -1,0 +1,25 @@
+package NotificationListener;
+
+import org.springframework.beans.factory.annotation.Autowired;
+
+import org.springframework.stereotype.Service;
+import com.sathya.email.model.EmailRequest;
+import com.sathya.email.service.EmailService;
+
+@Service
+public class notificationListener {
+
+    @Autowired
+    private EmailService emailService;
+
+    @KafkaListener(topics = "notification-topic", groupId = "notification-group")
+    public void consumeMessage(EmailRequest emailRequest) {
+        System.out.println("📩 Received message from Kafka: " + emailRequest);
+
+        // Send the actual email
+        emailService.sendEmailToReceiver(emailRequest);
+
+        System.out.println("✅ Email sent to: " + emailRequest.getReceiverMail());
+    }
+}
+

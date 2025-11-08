@@ -1,0 +1,48 @@
+package com.kafka.order;
+
+
+
+
+
+
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+
+@Service
+public class OrderProducer {
+
+    private static final String ORDER_TOPIC = "order_topic";
+    private static final String CANCEL_TOPIC = "cancel_order_topic";
+
+    @Autowired
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    // ✅ Normal order event producer
+    public void produceOrder(Order order) {
+        try {
+            String json = mapper.writeValueAsString(order);
+            kafkaTemplate.send(ORDER_TOPIC, json);
+            System.out.println("📦 Sent order event to Kafka: " + json);
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send order event: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    // ✅ Cancel order event producer
+    public void sendCancelEvent(Order order) {
+        try {
+            String json = mapper.writeValueAsString(order);
+            kafkaTemplate.send(CANCEL_TOPIC, json);
+            System.out.println("🛑 Sent cancel event to Kafka: " + json);
+        } catch (Exception e) {
+            System.err.println("❌ Failed to send cancel event: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}

@@ -1,0 +1,33 @@
+package com.kafka.shipping;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@Service
+public class ShippedOrderIdProducer {
+
+    private static final String TOPIC = "shipped_order_topic";
+
+    @Autowired
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    /**
+     * Produce full order details to Kafka topic as JSON
+     */
+    public void produceOrder(Shipping order) {
+        try {
+            String orderJson = mapper.writeValueAsString(order); // convert to JSON
+            kafkaTemplate.send(TOPIC, orderJson);
+            System.out.println("📦 Produced message to Kafka topic '" + TOPIC + "': " + orderJson);
+        } catch (Exception e) {
+            System.out.println("❌ Error producing message to Kafka: " + e.getMessage());
+        }
+    }
+}
+
+

@@ -1,0 +1,40 @@
+package com.kafka.shipping;
+
+
+
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ShipmentProducer {
+
+    private static final String TOPIC = AppConstants.SHIPPED_ORDER_TOPIC; // ✅ Produce to Delivery Service
+
+    @Autowired
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public void sendShipmentNotification(Shipping shipping) {
+        try {
+            // Convert shipping object to JSON
+            String shippingJson = objectMapper.writeValueAsString(shipping);
+
+            // Send to Kafka
+            kafkaTemplate.send(TOPIC, shippingJson);
+
+            System.out.println("📦 Produced shipment info to topic '" + TOPIC + "': " + shippingJson);
+        } catch (Exception e) {
+            System.err.println("❌ Error producing shipment info: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}
+
+
+
+
+

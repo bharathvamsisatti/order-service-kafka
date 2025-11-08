@@ -1,0 +1,69 @@
+package com.kafka.order;
+
+
+
+
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(path = "/orders")
+public class OrderController {
+
+    private final OrderProducer orderProducer;
+    private final OrderRepository orderRepository;
+
+    @Autowired
+    public OrderController(OrderProducer orderProducer, OrderRepository orderRepository) {
+        this.orderProducer = orderProducer;
+        this.orderRepository = orderRepository;
+    }
+
+    // 🟢 produce and save new order
+    @PostMapping(path = "/produce")
+    public ResponseEntity<OrderResponse> saveAndProduceOrder(@RequestBody Order order) {
+        order.setStatus("PLACED"); // 🆕 set default status
+        Order savedOrder = orderRepository.save(order);
+        orderProducer.produceOrder(savedOrder);
+
+        OrderResponse response = new OrderResponse(
+                "Order saved successfully and sent to Kafka",
+                savedOrder.getId(),
+                savedOrder.getCustomerName(),
+                savedOrder.getTotalCost(),
+                savedOrder.getAddress(),
+                savedOrder.isShipped()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    // 🔄 internal update when shipping completes
+    public void updateOrder(Long orderId) {
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order != null) {
+            order.setShipped(true);
+            order.setStatus("SHIPPED"); // 🆕 set status
+            orderRepository.save(order);
+            System.out.println("✅ Order updated to shipped: " + order);
+        }
+    }
+
+    // ❌ cancel order and send event to Kafka
+    @PostMapping("/cancel/{orderId}")
+    public String cancelOrder(@PathVariable Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("❌ Order not found with ID: " + orderId));
+
+        order.setStatus("CANCELLED");
+        orderRepository.save(order);
+
+        orderProducer.sendCancelEvent(order);
+
+        return "❌ Order cancelled successfully and cancel event sent to Kafka.";
+    }
+}
+

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<section name="MavenProjectImportWizardPage">
+		<list key="rootDirectory">
+			<item value="C:\ratan sir project\deliveryservice"/>
+			<item value="C:\spring frame work\EmailSending"/>
+			<item value="C:\ratan sir project\notification services"/>
+			<item value="C:\ratan sir project\notification servicess"/>
+			<item value="C:\ratan sir project\notification-service"/>
+			<item value="C:\ratan sir project\shipping"/>
+			<item value="C:\ratan sir project\order"/>
+			<item value="C:\ratan sir project\orderservice"/>
+			<item value="C:\ratan sir project\shipmentservice"/>
+		</list>
+		<list key="projectNameTemplate">
+			<item value="[artifactId]"/>
+			<item value="[artifactId]-TRUNK"/>
+			<item value="[artifactId]-[version]"/>
+			<item value="[groupId].[artifactId]"/>
+			<item value="[groupId].[artifactId]-[version]"/>
+			<item value="[name]"/>
+		</list>
+	</section>
+	<section name="org.eclipse.m2e.core.pom.overview">
+	</section>
+	<section name="org.eclipse.m2e.core.pom.dependencies">
+	</section>
+</section>

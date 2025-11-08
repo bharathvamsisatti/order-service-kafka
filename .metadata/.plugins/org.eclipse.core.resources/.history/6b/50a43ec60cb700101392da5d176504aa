@@ -1,0 +1,44 @@
+package com.sathya;
+
+
+
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Service;
+
+@Service
+public class NotificationConsumer {
+
+    @Autowired
+    private JavaMailSender mailSender;
+
+    @KafkaListener(topics = "shipped_order_topic", groupId = "notification-group")
+    public void consumeOrderId(String orderId) {
+        System.out.println("📦 Order shipped! Sending email for Order ID: " + orderId);
+
+        String subject = "Order Shipped Successfully!";
+        String message = "Dear Customer,\n\nYour order with ID " + orderId +
+                " has been shipped successfully.\n\nThank you for shopping with us!\n\n- Kafka Notification Service";
+
+        // Send Email
+        sendEmail("customeremail@gmail.com", subject, message);
+    }
+
+    private void sendEmail(String to, String subject, String text) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(to);
+            message.setSubject(subject);
+            message.setText(text);
+            mailSender.send(message);
+            System.out.println("✅ Email sent successfully to: " + to);
+        } catch (Exception e) {
+            System.out.println("❌ Error sending email: " + e.getMessage());
+        }
+    }
+}
+

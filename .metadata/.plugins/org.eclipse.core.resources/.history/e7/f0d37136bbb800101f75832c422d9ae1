@@ -1,0 +1,41 @@
+package com.kafka.shipping;
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ShippingConsumer {
+
+    private final ShippingController shippingController;
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    public ShippingConsumer(ShippingController shippingController) {
+        this.shippingController = shippingController;
+    }
+
+    @KafkaListener(topics = AppConstants.ORDER_TOPIC, groupId = "shipping-group")
+    public void consumeOrder(String orderJson) {
+        try {
+            System.out.println("##########");
+            System.out.println("Consumed Order -> " + orderJson);
+            System.out.println("##########");
+
+            Shipping shippingOrder = mapper.readValue(orderJson, Shipping.class);
+
+            // 🔥 Automatically save + produce shipped order
+            shippingController.saveShipping(shippingOrder);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+

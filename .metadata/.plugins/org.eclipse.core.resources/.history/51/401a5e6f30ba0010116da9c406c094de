@@ -1,0 +1,61 @@
+package NotificationListener;
+
+
+
+
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sathya.email.model.EmailRequest;
+import com.sathya.email.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+
+// Create a simple POJO to map shipping data
+class ShippingInfo {
+    public Long id;
+    public String customerName;
+    public double totalCost;
+    public String address;
+    public boolean shipped;
+}
+
+@Service
+public class notificationListener {
+
+    @Autowired
+    private EmailService emailService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @KafkaListener(topics = "shipped_order_topic", groupId = "notification-group")
+    public void consumeMessage(String message) {
+        try {
+            System.out.println("📩 Received message from Kafka: " + message);
+
+            // Step 1: Convert JSON to ShippingInfo
+            ShippingInfo shippingInfo = objectMapper.readValue(message, ShippingInfo.class);
+
+            // Step 2: Build email content dynamically
+            String subject = "Your Order Has Been Shipped!";
+            String body = String.format(
+                    "Hello %s,\n\nYour order (ID: %d) worth ₹%.2f has been shipped to:\n%s\n\nThank you for shopping with us!",
+                    shippingInfo.customerName, shippingInfo.id, shippingInfo.totalCost, shippingInfo.address
+            );
+
+            // Step 3: Create EmailRequest and send
+            EmailRequest emailRequest = new EmailRequest();
+            emailRequest.setReceiverMail("bharathvamsisatti@gmail.com"); // ✅ put receiver or dynamic
+            emailRequest.setSubject(subject);
+            emailRequest.setBody(body);
+
+            emailService.sendEmailToReceiver(emailRequest);
+
+            System.out.println("✅ Email sent successfully for Order ID: " + shippingInfo.id);
+
+        } catch (Exception e) {
+            System.err.println("❌ Error while processing Kafka message: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}

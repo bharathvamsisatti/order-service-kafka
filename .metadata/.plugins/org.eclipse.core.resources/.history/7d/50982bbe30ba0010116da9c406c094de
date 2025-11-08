@@ -1,0 +1,5 @@
+package com.sathya.email.kafka;
+
+public class NotificationListener {
+
+}

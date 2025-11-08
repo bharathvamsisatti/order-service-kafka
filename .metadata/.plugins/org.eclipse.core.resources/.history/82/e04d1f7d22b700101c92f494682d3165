@@ -1,0 +1,41 @@
+package com.kafka.shipping;
+
+
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping(path = "/shipping")
+public class ShippingController {
+
+    private final ShippedOrderIdProducer shippedOrderIdProducer;
+
+    @Autowired
+    private ShippingRepository shippingRepository;
+
+    public ShippingController(ShippedOrderIdProducer shippedOrderIdProducer) {
+        this.shippedOrderIdProducer = shippedOrderIdProducer;
+    }
+
+    @GetMapping
+    public List<Shipping> getOrdersToShipping() {
+        return shippingRepository.findAll();
+    }
+
+    /**
+     * Save order in Shipping DB and immediately produce to Kafka shipped_order_topic
+     */
+    public void saveShipping(Shipping shippingOrder) {
+        shippingRepository.save(shippingOrder);
+        System.out.println("✅ Saved in Shipping DB");
+
+        // 🔥 Automatically send shipped order to Kafka
+        shippedOrderIdProducer.produceOrder(shippingOrder);
+        System.out.println("🚀 Produced shipped order to Kafka topic 'shipped_order_topic'");
+    }
+}

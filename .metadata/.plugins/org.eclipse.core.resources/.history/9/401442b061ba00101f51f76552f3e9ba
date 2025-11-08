@@ -1,0 +1,77 @@
+package com.sathya.email.kafka;
+
+
+
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sathya.email.model.EmailRequest;
+import com.sathya.email.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+
+// ✅ Make sure this package is inside com.sathya.email.*
+@Service
+public class NotificationListener {
+
+    @Autowired
+    private EmailService emailService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @KafkaListener(topics = "shipped_order_topic", groupId = "notification-group")
+    public void consumeMessage(String message) {
+        try {
+            System.out.println("📩 Received message from Kafka: " + message);
+
+            // Step 1️⃣ Convert JSON to ShippingInfo
+            ShippingInfo shippingInfo = objectMapper.readValue(message, ShippingInfo.class);
+
+            // Step 2️⃣ Create email content dynamically
+            String subject = "Your Order Has Been Shipped!";
+            String body = String.format(
+                    "Hello %s,\n\nYour order (ID: %d) worth ₹%.2f has been shipped to:\n%s\n\nThank you for shopping with us!\n\nRegards,\nTeam Sathya",
+                    shippingInfo.getCustomerName(),
+                    shippingInfo.getId(),
+                    shippingInfo.getTotalCost(),
+                    shippingInfo.getAddress()
+            );
+
+            // Step 3️⃣ Prepare EmailRequest
+            EmailRequest emailRequest = new EmailRequest();
+            emailRequest.setReceiverMail("bharathvamsisatti@gmail.com"); // or dynamic email
+            emailRequest.setSubject(subject);
+            emailRequest.setBody(body);
+
+            // Step 4️⃣ Send Email
+            emailService.sendEmailToReceiver(emailRequest);
+
+            System.out.println("✅ Email sent successfully for Order ID: " + shippingInfo.getId());
+        } catch (Exception e) {
+            System.err.println("❌ Error while processing Kafka message: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    // Inner class or external model for ShippingInfo
+    public static class ShippingInfo {
+        private Long id;
+        private String customerName;
+        private double totalCost;
+        private String address;
+        private boolean shipped;
+
+        // Getters & Setters
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+        public String getCustomerName() { return customerName; }
+        public void setCustomerName(String customerName) { this.customerName = customerName; }
+        public double getTotalCost() { return totalCost; }
+        public void setTotalCost(double totalCost) { this.totalCost = totalCost; }
+        public String getAddress() { return address; }
+        public void setAddress(String address) { this.address = address; }
+        public boolean isShipped() { return shipped; }
+        public void setShipped(boolean shipped) { this.shipped = shipped; }
+    }
+}
+

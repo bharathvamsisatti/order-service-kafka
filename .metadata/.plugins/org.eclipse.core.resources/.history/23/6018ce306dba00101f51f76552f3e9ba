@@ -1,0 +1,61 @@
+package com.sathya.email.kafka;
+
+
+
+
+
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sathya.email.appconstants.AppConstants;
+import com.sathya.email.model.EmailRequest;
+import com.sathya.email.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+
+@Service
+public class NotificationListener {
+
+    @Autowired
+    private EmailService emailService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    // ✅ Listen to delivery_topic
+    @KafkaListener(topics = AppConstants.DELIVERY_TOPIC, groupId = "notification-group")
+    public void consumeMessage(String message) {
+        try {
+            System.out.println("📩 Received delivery info from Kafka: " + message);
+
+            // Parse JSON data
+            JsonNode jsonNode = objectMapper.readTree(message);
+
+            String customerName = jsonNode.get("customerName").asText();
+            String address = jsonNode.get("address").asText();
+            String deliveryBoy = jsonNode.get("deliveryBoy").asText();
+            double totalCost = jsonNode.get("totalCost").asDouble();
+
+            // 📨 Build email
+            EmailRequest emailRequest = new EmailRequest();
+            emailRequest.setReceiverMail("bharathvamsisatti@gmail.com");  // <-- your mail
+            emailRequest.setSubject("Your Order is Out for Delivery 🚚");
+            emailRequest.setBody(
+                    "Dear " + customerName + ",\n\n" +
+                    "Good news! Your order worth ₹" + totalCost + " is on its way.\n" +
+                    "Delivery Boy: " + deliveryBoy + "\n" +
+                    "Address: " + address + "\n\n" +
+                    "Thank you for shopping with us!\n\n" +
+                    "-- Team Sathya Store"
+            );
+
+            // Send email
+            emailService.sendEmailToReceiver(emailRequest);
+            System.out.println("✅ Email sent successfully to: " + emailRequest.getReceiverMail());
+
+        } catch (Exception e) {
+            System.err.println("❌ Error while processing delivery message: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}

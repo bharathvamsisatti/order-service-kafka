@@ -1,0 +1,9 @@
+package com.kafka.shipping;
+
+
+
+public class AppConstants {
+    // Kafka topics
+    public static final String ORDER_TOPIC = "order_topic";           // Consumed from Order Service
+    public static final String NOTIFICATION_TOPIC = "notification-topic"; // Produced for Notification Service
+}
